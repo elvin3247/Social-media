@@ -1,0 +1,1282 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Post Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#eef0ea; --card:#ffffff; --ink:#1f2420; --sub:#6a6f66;
+    --line:#dfe1d8; --line-soft:#e8eae1; --field:#f5f6f2;
+    --accent:#3c6b54; --accent-ink:#2f5843; --accent-soft:#e7efe8;
+    --dark:#0c0b09; --cream:#efe6d4; --gold:#c9a24e; --goldm:#b0894e;
+    --serif:"Playfair Display",Georgia,serif;
+    --sans:"Inter",system-ui,-apple-system,sans-serif;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding:36px 22px 90px}
+
+  header.app{display:flex;align-items:baseline;gap:10px;margin-bottom:34px}
+  header.app .logo{font-family:var(--serif);font-size:24px;font-weight:500}
+  header.app .logo em{font-style:italic;color:var(--accent)}
+  header.app .hint{font-size:13px;color:var(--sub);margin-left:auto}
+
+  /* ---------- steps ---------- */
+  .flow{max-width:660px;margin:0 auto}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:22px 24px;margin-bottom:14px;transition:opacity .2s}
+  .step.locked{opacity:.45;pointer-events:none}
+  .step .head{display:flex;align-items:center;gap:12px}
+  .num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;
+    font-weight:600;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .step.done .num{background:var(--accent)}
+  .step .head h2{font-family:var(--serif);font-weight:500;font-size:19px;margin:0;flex:1}
+  .step .summary{font-size:13px;color:var(--sub);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .step .editlink{font-size:13px;color:var(--accent-ink);cursor:pointer;background:none;border:none;
+    font-family:var(--sans);text-decoration:underline;padding:0}
+  .step .body{margin-top:16px;display:none}
+  .step.open .body{display:block}
+  .step.done .num{background:var(--accent);font-size:0;position:relative}
+  .step.done .num::after{content:"✓";font-size:14px;color:#fff;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+  .help{font-size:13px;color:var(--sub);margin:-8px 0 4px}
+
+  .optcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .optcard{text-align:left;background:var(--field);border:1px solid var(--line);border-radius:12px;
+    padding:13px 15px;cursor:pointer;font-family:var(--sans);transition:border-color .12s,background .12s}
+  .optcard:hover{border-color:var(--accent)}
+  .optcard.on{border-color:var(--accent);background:var(--accent-soft)}
+  .optcard .ot{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:2px}
+  .optcard .od{font-size:12.5px;color:var(--sub);line-height:1.4}
+
+  .reviewbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .reviewbar .rbtitle{font-family:var(--serif);font-weight:500;font-size:19px}
+
+  textarea,input[type=text]{width:100%;background:var(--field);border:1px solid var(--line);color:var(--ink);
+    border-radius:10px;padding:12px 14px;font-family:var(--sans);font-size:15px;resize:vertical}
+  textarea:focus,input:focus{outline:none;border-color:var(--accent)}
+  textarea{min-height:76px}
+  .lbl{display:block;font-size:12px;font-weight:600;color:var(--sub);margin:16px 0 7px;letter-spacing:.02em}
+  .lbl:first-child{margin-top:0}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--field);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    font-size:13px;color:var(--ink);cursor:pointer;user-select:none;font-family:var(--sans)}
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chips.examples .chip{color:var(--sub);font-style:normal}
+
+  .btn{font-family:var(--sans);font-weight:600;border:none;border-radius:10px;padding:12px 20px;
+    cursor:pointer;font-size:14px;transition:transform .1s}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.dark{background:var(--ink);color:#fff}
+  .btn.line{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .btn.sm{padding:8px 13px;font-size:13px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .cont{margin-top:18px}
+
+  .loading{display:none;align-items:center;gap:10px;color:var(--sub);font-size:14px;margin-top:16px}
+  .loading.show{display:flex}
+  .spin{width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;
+    animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+  .err{background:#fbeae4;border:1px solid #ecc6b8;color:#8c4a30;border-radius:10px;
+    padding:11px 14px;font-size:13.5px;margin-top:14px;display:none}
+  .err.show{display:block}
+
+  /* ---------- review ---------- */
+  .review{display:none;margin-top:8px}
+  .review.show{display:block}
+  .review-grid{display:grid;grid-template-columns:400px 1fr;gap:26px;align-items:start}
+  .sticky{position:sticky;top:22px}
+
+  /* instagram-style post card */
+  .post{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:0 10px 34px rgba(35,30,20,.08)}
+  .post .top{display:flex;align-items:center;gap:10px;padding:12px 14px}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--dark);color:var(--cream);
+    font-family:var(--serif);font-size:16px;display:flex;align-items:center;justify-content:center}
+  .post .who{font-size:13.5px;font-weight:600}
+  .post .when{font-size:12px;color:var(--sub)}
+  .post .dots{margin-left:auto;color:var(--sub);letter-spacing:2px;font-weight:600}
+  .frame{position:relative;background:var(--dark)}
+  canvas.main{width:100%;height:auto;display:block}
+  .navbtn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.92);
+    border:none;color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;
+    display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .navbtn.show{display:flex}
+  .navbtn.prev{left:10px}.navbtn.next{right:10px}
+  .dlbtn{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:9px;border:none;
+    background:rgba(255,255,255,.92);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    opacity:0;transition:opacity .15s ease,transform .1s ease;box-shadow:0 2px 10px rgba(0,0,0,.28)}
+  .dlbtn svg{width:17px;height:17px;stroke:var(--ink);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .frame:hover .dlbtn{opacity:1}
+  .dlbtn:hover{transform:scale(1.06)}
+  .dlbtn:focus-visible{opacity:1;outline:2px solid var(--accent);outline-offset:2px}
+  .dlbtn.done{background:var(--accent);}
+  .dlbtn.done svg{stroke:#fff}
+  @media(hover:none){.dlbtn{opacity:1}}
+  .post .actions{display:flex;gap:14px;padding:11px 14px 4px;align-items:center}
+  .post .actions svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.7;cursor:default}
+  .post .actions .save{margin-left:auto}
+  .igdots{display:flex;gap:4px;justify-content:center;padding:2px 0 0}
+  .igdots i{width:6px;height:6px;border-radius:50%;background:var(--line);display:block}
+  .igdots i.on{background:var(--accent)}
+  .post .capline{padding:6px 14px 14px;font-size:13.5px;color:var(--ink)}
+  .post .capline b{font-weight:600}
+  .post .capline span{color:var(--sub)}
+
+  .strip{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:4px}
+  .strip canvas{width:56px;height:70px;border-radius:6px;cursor:pointer;border:2px solid transparent;
+    flex:0 0 auto;opacity:.55;background:var(--dark)}
+  .strip canvas.on{border-color:var(--accent);opacity:1}
+  .under{display:flex;gap:10px;margin-top:12px}
+  .under .btn{flex:1}
+
+  details.edit{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px}
+  details.edit summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--sub);padding:10px 0;list-style:none}
+  details.edit summary::-webkit-details-marker{display:none}
+  details.edit .grid{display:grid;gap:12px;padding:4px 0 16px}
+  details.edit .lbl{margin-top:0}
+  details.edit input,details.edit textarea,details.edit select{font-size:13px;padding:9px 11px}
+  select{width:100%;background:var(--field);border:1px solid var(--line);color:var(--ink);border-radius:10px;
+    padding:11px 12px;font-family:var(--sans);font-size:14px}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:14px}
+  .panel h3{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--sub);
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .panel .bodytext{font-size:14.5px;white-space:pre-wrap}
+  .panel textarea.cap{border:none;background:transparent;padding:0;font-size:14.5px;min-height:170px}
+  .copy{background:transparent;border:1px solid var(--line);color:var(--sub);border-radius:8px;
+    padding:5px 11px;font-size:12px;cursor:pointer;font-family:var(--sans)}
+  .copy:hover{color:var(--ink);border-color:var(--accent)}
+
+  .tier{margin-bottom:12px}
+  .tier .tl{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+  .pill{display:inline-block;background:var(--field);border:1px solid var(--line);border-radius:999px;
+    padding:5px 13px;font-size:13px;color:var(--sub);margin:0 6px 8px 0;cursor:pointer;user-select:none}
+  .pill.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:500}
+  .tcount{font-size:12px;color:var(--sub);font-weight:500}
+  .tcount.ok{color:var(--accent-ink)}
+  .tcount.warn{color:#a05b3c}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .bignum{font-family:var(--serif);font-size:30px;color:var(--accent-ink);display:inline-block}
+  .bignum.flash{animation:flashpop .8s ease}
+  @keyframes flashpop{0%{transform:scale(1)}30%{transform:scale(1.18);color:var(--accent)}100%{transform:scale(1)}}
+  .bstatus{font-size:13px;color:var(--sub);margin-top:12px;display:none;align-items:center;gap:8px}
+  .bstatus.show{display:flex}
+  .bstatus.err{color:#a05b3c}
+  .bstatus.ok{color:var(--accent-ink);font-weight:600}
+  .whytext{font-size:13px;color:var(--sub);margin-top:4px}
+
+  .boost{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--line-soft)}
+  .boost:first-child{border-top:none;padding-top:2px}
+  .lift{flex:0 0 auto;background:var(--accent-soft);color:var(--accent-ink);font-weight:600;font-size:12px;
+    border-radius:999px;padding:4px 10px;margin-top:2px}
+  .boost .bx{flex:1;min-width:0}
+  .boost .bt{font-size:14px;font-weight:600;margin:0 0 3px}
+  .boost .bd{font-size:13px;color:var(--sub);line-height:1.55}
+  .boost .apply{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--ink);
+    border-radius:8px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--sans);margin-top:2px}
+  .boost .apply:hover{border-color:var(--accent);color:var(--accent-ink)}
+  .boost .apply[disabled]{opacity:.45;cursor:not-allowed}
+
+  .pub{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+  .pub h3{font-family:var(--serif);font-weight:500;font-size:18px;margin:0 0 4px}
+  .pub .note{font-size:13px;color:var(--sub);margin:0 0 14px}
+  .plats{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+  .plat{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);
+    border-radius:10px;padding:9px 14px;font-size:13.5px;cursor:pointer;user-select:none}
+  .plat input{accent-color:var(--ink);width:15px;height:15px}
+  .status{margin-top:14px;font-size:13.5px;color:var(--sub);border-left:2px solid var(--accent);
+    padding:2px 0 2px 14px;display:none;white-space:pre-wrap;line-height:1.65}
+  .status.show{display:block}
+
+  .segs{display:flex;background:var(--field);border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:280px}
+  .segs button{flex:1;background:transparent;border:none;color:var(--sub);padding:11px 8px;font-family:var(--sans);
+    font-weight:600;font-size:13.5px;cursor:pointer}
+  .segs button.on{background:var(--ink);color:#fff}
+  .counts{display:flex;gap:8px;max-width:340px}
+  .counts button{flex:1;background:var(--field);border:1px solid var(--line);color:var(--sub);border-radius:10px;
+    padding:10px 0;font-family:var(--sans);font-weight:600;font-size:14px;cursor:pointer}
+  .counts button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  #slidesRow{display:none}
+  #slidesRow.show{display:block}
+
+  @media(max-width:900px){.review-grid{grid-template-columns:1fr}.sticky{position:static}.duo{grid-template-columns:1fr}}
+
+  /* ---------- hero ---------- */
+  .hero{min-height:calc(100vh - 130px);display:grid;grid-template-columns:1.05fr .9fr;gap:52px;
+    align-items:center;padding:10px 0 40px}
+  .hero .htext{max-width:580px}
+  .kicker{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-ink);
+    margin-bottom:18px}
+  .hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(38px,5.6vw,62px);line-height:1.04;
+    letter-spacing:-.01em;margin:0 0 18px}
+  .hero h1 em{font-style:italic;color:var(--gold)}
+  .hero .lede{font-size:17px;color:var(--sub);line-height:1.6;margin:0 0 26px;max-width:500px}
+  .cta-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .btn.lg{padding:15px 26px;font-size:15px;border-radius:11px}
+  .ghostlink{background:none;border:none;color:var(--ink);font-family:var(--sans);font-weight:600;font-size:14px;
+    cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+  .ghostlink:hover{text-decoration-color:var(--accent)}
+  .hsteps{list-style:none;display:flex;gap:22px;flex-wrap:wrap;padding:0;margin:30px 0 0}
+  .hsteps li{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--sub)}
+  .hsteps li span{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);
+    font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .visual{display:flex;justify-content:center;position:relative}
+  .visual::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;
+    background:radial-gradient(circle,rgba(60,107,84,.16),transparent 68%);z-index:0}
+  .floatcard{position:relative;z-index:1;width:min(320px,82%);border-radius:20px;overflow:hidden;
+    box-shadow:0 34px 74px rgba(31,36,32,.26);transform:rotate(-3deg);transition:transform .45s ease}
+  .floatcard:hover{transform:rotate(0)}
+  .floatcard canvas{width:100%;display:block}
+  .scrollcue{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:var(--sub);font-size:12px;
+    letter-spacing:.1em;text-transform:uppercase;opacity:.6}
+  @media(prefers-reduced-motion:reduce){.floatcard{transform:none}}
+  @media(max-width:860px){
+    .hero{grid-template-columns:1fr;gap:30px;min-height:auto;padding-top:6px}
+    .hero .htext{max-width:none}
+    .visual{order:-1}
+    .visual::before{width:240px;height:240px}
+    .floatcard{width:min(240px,64%)}
+  }
+</style>
+
+<div class="wrap">
+  <header class="app">
+    <div class="logo">post <em>studio</em></div>
+    <div class="hint">topic in → post out</div>
+  </header>
+
+  <section class="hero" id="hero">
+    <div class="htext">
+      <div class="kicker">AI social post studio</div>
+      <h1>Turn one idea into a <em>ready-to-post</em> carousel.</h1>
+      <p class="lede">Drop in a topic or a link. Get an on-brand image, a caption in your voice, hashtags you can pick from, and a publish-ready package — in a single pass.</p>
+      <div class="cta-row">
+        <button class="btn dark lg" id="startBtn">Create a post →</button>
+        <button class="ghostlink" id="howBtn">See how it works</button>
+      </div>
+    </div>
+    <div class="visual">
+      <div class="floatcard"><canvas id="herocanvas" width="1080" height="1350" aria-label="Sample post"></canvas></div>
+    </div>
+  </section>
+
+  <div class="flow" id="flow">
+    <!-- STEP 1 -->
+    <section class="step open" id="s1">
+      <div class="head">
+        <span class="num">1</span><h2>What's the post about?</h2>
+        <span class="summary" id="sum1"></span>
+        <button class="editlink" id="edit1" hidden>Edit</button>
+      </div>
+      <div class="body">
+        <p class="help">Tell us who it's for and what you want to say.</p>
+        <label class="lbl">Website or brand name</label>
+        <input type="text" id="brand" placeholder="yourbrand.com — or just the name" maxlength="80">
+        <label class="lbl">What's the post about?</label>
+        <textarea id="src" placeholder="Paste a link, or describe the topic in a sentence…"></textarea>
+        <label class="lbl">Or start from an example</label>
+        <div class="chips examples">
+          <span class="chip" data-ex="How to find podcasts your ideal clients already listen to">Finding the right shows</span>
+          <span class="chip" data-ex="Behind the scenes: what actually happens after you say yes to a booking">Behind the scenes</span>
+          <span class="chip" data-ex="Myth vs fact: you need a huge following before podcasts will book you">The big-audience myth</span>
+          <span class="chip" data-ex="Why earned media from a podcast interview outlasts a paid ad campaign">Earned vs paid media</span>
+          <span class="chip" data-ex="For podcast hosts: how to spot a great guest before the first reply">For podcast hosts</span>
+          <span class="chip" data-ex="A founder's guide to turning one interview into a month of content">One interview, more content</span>
+          <span class="chip" data-ex="Client story: booked on 6 relevant shows in 60 days">A client win</span>
+          <span class="chip" data-ex="3 personal branding shifts that make you an obvious podcast guest">Personal branding tips</span>
+        </div>
+        <button class="btn dark cont" id="next1">Continue</button>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="step locked" id="s2">
+      <div class="head">
+        <span class="num">2</span><h2>Choose the format</h2>
+        <span class="summary" id="sum2"></span>
+        <button class="editlink" id="edit2" hidden>Edit</button>
+      </div>
+      <div class="body">
+        <p class="help">A couple of quick choices — or just keep the defaults and generate.</p>
+        <label class="lbl">Post type</label>
+        <div class="optcards" id="fmt">
+          <button type="button" class="optcard on" data-v="single">
+            <div class="ot">Single image</div>
+            <div class="od">One post, one clear message.</div>
+          </button>
+          <button type="button" class="optcard" data-v="carousel">
+            <div class="ot">Carousel</div>
+            <div class="od">Several swipeable slides.</div>
+          </button>
+        </div>
+        <div id="slidesRow">
+          <label class="lbl">How many slides?</label>
+          <div class="counts" id="pages">
+            <button type="button" data-n="2">2</button>
+            <button type="button" data-n="3">3</button>
+            <button type="button" data-n="4">4</button>
+            <button type="button" data-n="5">5</button>
+            <button type="button" data-n="6" class="on">6</button>
+            <button type="button" data-n="7">7</button>
+            <button type="button" data-n="8">8</button>
+          </div>
+          <p class="help" style="margin-top:8px">3–6 slides usually tells the tightest story.</p>
+        </div>
+        <label class="lbl">Angle</label>
+        <div class="chips" id="angles">
+          <span class="chip on" data-v="auto">Let it choose</span>
+          <span class="chip" data-v="truth">The truth / POV</span>
+          <span class="chip" data-v="tip">Tips</span>
+          <span class="chip" data-v="myth">Myth vs fact</span>
+          <span class="chip" data-v="stat">A stat</span>
+          <span class="chip" data-v="mistake">Mistakes to avoid</span>
+          <span class="chip" data-v="bothsides">Both sides</span>
+          <span class="chip" data-v="close">CTA / close</span>
+        </div>
+        <p class="help" style="margin-top:8px">Not sure? “Let it choose” picks the strongest angle for your topic.</p>
+        <button class="btn dark cont" id="generate">Generate post</button>
+        <div class="loading" id="loading"><span class="spin"></span><span id="loadmsg">Writing…</span></div>
+        <div class="err" id="err"></div>
+      </div>
+    </section>
+
+    <!-- STEP 3 header -->
+    <section class="step locked" id="s3">
+      <div class="head">
+        <span class="num">3</span><h2>Review, tweak &amp; publish</h2>
+        <span class="summary" id="sum3"></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- REVIEW -->
+  <div class="review" id="review">
+    <div class="reviewbar">
+      <div class="rbtitle">Your post is ready — review &amp; publish</div>
+      <button class="btn line sm" id="newpost">＋ Start a new post</button>
+    </div>
+    <div class="review-grid">
+      <div class="sticky">
+        <div class="post">
+          <div class="top">
+            <span class="avatar" id="av">y</span>
+            <div><div class="who" id="who">yourbrand</div><div class="when">Just now</div></div>
+            <span class="dots">···</span>
+          </div>
+          <div class="frame">
+            <canvas class="main" id="cv" aria-label="Post preview"></canvas>
+            <button class="navbtn prev" id="prev" aria-label="Previous slide">‹</button>
+            <button class="navbtn next" id="next" aria-label="Next slide">›</button>
+            <button class="dlbtn" id="dlOverlay" title="Download this slide" aria-label="Download this slide">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+            </button>
+          </div>
+          <div class="actions">
+            <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-9.7-9.2C.8 8.6 2.7 5 6.2 5c2 0 3.4 1.1 4.3 2.6l1.5 2.3 1.5-2.3C14.4 6.1 15.8 5 17.8 5c3.5 0 5.4 3.6 3.9 6.8C19.5 16.1 12 21 12 21z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.9 8.9 0 0 1-3.7-.8L3 21l2-5.2a8 8 0 0 1-1-3.8A8.4 8.4 0 0 1 12.5 3.2 8.4 8.4 0 0 1 21 11.5z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            <svg class="save" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1z"/></svg>
+          </div>
+          <div class="igdots" id="igdots"></div>
+          <div class="capline"><b id="capbrand">yourbrand</b> <span id="capsnip">Your caption preview appears here…</span></div>
+        </div>
+
+        <div class="strip" id="strip"></div>
+        <div class="under">
+          <button class="btn line sm" id="download">Download slide</button>
+          <button class="btn line sm" id="downloadAll">Download all</button>
+        </div>
+
+        <details class="edit">
+          <summary id="editWhich">Edit this slide's text</summary>
+          <div class="grid">
+            <div><label class="lbl">Layout</label>
+              <select id="e_layout">
+                <option value="editorial">Editorial (label + headline)</option>
+                <option value="centered">Centered (statement)</option>
+                <option value="list">Numbered list</option>
+                <option value="cta">CTA close (button)</option>
+              </select>
+            </div>
+            <div><label class="lbl">Section label</label><input id="e_label" type="text"></div>
+            <div><label class="lbl">Headline — one line per row</label><textarea id="e_head"></textarea></div>
+            <div><label class="lbl">Accent (gold italic) — one line per row</label><textarea id="e_accent"></textarea></div>
+            <div><label class="lbl">Subtext</label><textarea id="e_sub"></textarea></div>
+            <div><label class="lbl">List items — one per row</label><textarea id="e_items"></textarea></div>
+            <div><label class="lbl">CTA button text</label><input id="e_cta" type="text"></div>
+          </div>
+        </details>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3>Caption <button class="copy" data-copy="caption">Copy</button></h3>
+          <textarea id="caption" class="cap"></textarea>
+        </div>
+        <div class="panel">
+          <h3>First comment — pin it <button class="copy" data-copy="firstc">Copy</button></h3>
+          <div class="bodytext" id="firstc"></div>
+        </div>
+        <div class="panel">
+          <h3>Hashtags — tap the ones you want
+            <span style="display:flex;gap:10px;align-items:center">
+              <span class="tcount" id="tcount">0 selected</span>
+              <button class="copy" data-copy="tags">Copy selected</button>
+            </span>
+          </h3>
+          <div class="tier"><div class="tl">Small · under 100k</div><div id="tag_s"></div></div>
+          <div class="tier"><div class="tl">Medium · 100k–500k</div><div id="tag_m"></div></div>
+          <div class="tier"><div class="tl">Large · 500k+</div><div id="tag_l"></div></div>
+        </div>
+        <div class="duo">
+          <div class="panel"><h3>Best time (ET)</h3><div class="bodytext" id="ptime"></div></div>
+          <div class="panel"><h3>Engagement score</h3><div class="bignum" id="score">—</div><div class="whytext" id="why"></div></div>
+        </div>
+        <div class="panel" id="boostpanel" style="display:none">
+          <h3>Get it to 10/10</h3>
+          <div id="boosters"></div>
+          <div class="bstatus" id="booststatus"></div>
+        </div>
+        <div class="panel">
+          <h3>ALT text <button class="copy" data-copy="alt">Copy</button></h3>
+          <div class="bodytext" id="alt" style="color:var(--sub);font-size:13.5px"></div>
+        </div>
+        <div class="pub">
+          <h3>Publish</h3>
+          <p class="note">Your social logins live in Blotato — connect once and post straight to your accounts.</p>
+          <div id="connectRow">
+            <button class="btn line" id="connectBtn">Connect my accounts</button>
+          </div>
+          <div class="plats" id="accountList" style="display:none"></div>
+          <div id="publishRow" style="display:none">
+            <label class="lbl" style="margin-top:4px">When</label>
+            <div class="chips" id="whenChips">
+              <span class="chip on" data-v="now">Post now</span>
+              <span class="chip" data-v="slot">Next free slot</span>
+            </div>
+            <button class="btn dark" id="publishBtn" style="margin-top:16px">Approve &amp; publish</button>
+            <button class="btn line" id="copyBtn" style="margin-top:16px">Copy package instead</button>
+          </div>
+          <div class="status" id="status"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const W=1080,H=1350,SCALE=2;
+const C={bg:'#0c0b09',cream:'#efe6d4',gold:'#c9a24e',goldm:'#b0894e',muted:'#9c9488',border:'rgba(176,137,78,.42)',ink:'#0c0b09'};
+
+/* ---------- state ---------- */
+let format='single',pageCount=6,angle='auto';
+let slides=[],cur=0,pkg=null,selectedTags=new Set();
+let brand='yourbrand';
+
+/* ---------- step flow ---------- */
+function setStep(open){
+  [1,2,3].forEach(n=>{
+    const s=$('s'+n);
+    s.classList.toggle('open',n===open);
+    s.classList.toggle('locked',n>open);
+    s.classList.toggle('done',n<open);
+    const e=$('edit'+n); if(e) e.hidden=!(n<open);
+  });
+}
+function parseBrand(){
+  const raw=$('brand').value.trim();
+  if(!raw)return{name:'yourbrand',site:null};
+  const isUrl=/^(https?:\/\/)?[\w-]+(\.[\w-]+)+\S*$/i.test(raw)&&raw.includes('.');
+  if(isUrl){
+    let host=raw.replace(/^https?:\/\//i,'').split('/')[0].replace(/^www\./i,'');
+    const name=host.split('.')[0].toLowerCase();
+    const site=/^https?:\/\//i.test(raw)?raw:'https://'+raw;
+    return{name,site};
+  }
+  return{name:raw.toLowerCase().slice(0,18),site:null};
+}
+$('next1').addEventListener('click',()=>{
+  const v=$('src').value.trim();
+  if(!v){$('src').focus();return;}
+  const b=parseBrand();
+  $('sum1').textContent=b.name+' · '+(v.length>30?v.slice(0,30)+'…':v);
+  setStep(2);
+});
+$('edit1').addEventListener('click',()=>{setStep(1);$('sum1').textContent='';});
+$('edit2').addEventListener('click',()=>{setStep(2);$('sum2').textContent='';});
+document.querySelectorAll('.chips.examples .chip').forEach(c=>c.addEventListener('click',()=>{
+  $('src').value=c.dataset.ex;
+}));
+document.querySelectorAll('#fmt button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#fmt button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');format=b.dataset.v;
+  $('slidesRow').classList.toggle('show',format==='carousel');
+}));
+document.querySelectorAll('#pages button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#pages button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');pageCount=parseInt(b.dataset.n,10);
+}));
+document.querySelectorAll('#angles .chip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('#angles .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');angle=c.dataset.v;
+}));
+
+/* ---------- fonts ---------- */
+async function ensureFonts(){
+  try{
+    await Promise.all([
+      document.fonts.load('400 92px "Playfair Display"'),
+      document.fonts.load('italic 400 92px "Playfair Display"'),
+      document.fonts.load('600 24px "Inter"'),
+    ]);
+    await document.fonts.ready;
+  }catch(e){}
+}
+
+/* ---------- slide renderer ---------- */
+function letterS(ctx,px){try{ctx.letterSpacing=px+'px';}catch(e){}}
+function resetL(ctx){try{ctx.letterSpacing='0px';}catch(e){}}
+function fitSize(ctx,lines,base,min,maxW){
+  let s=base;ctx.font=`400 ${s}px "Playfair Display"`;
+  let w=0;lines.forEach(l=>{w=Math.max(w,ctx.measureText(l).width);});
+  if(w>maxW)s=Math.max(min,Math.floor(s*maxW/w));
+  return s;
+}
+function wrapDraw(ctx,text,x,y,maxW,lh){
+  const words=text.split(/\s+/);let line='',yy=y;
+  words.forEach(w=>{const t=line?line+' '+w:w;
+    if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,yy);yy+=lh;line=w;}
+    else line=t;});
+  if(line)ctx.fillText(line,x,yy);
+}
+function renderSlide(ctx,s,idx,total){
+  ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=C.border;ctx.lineWidth=1.5;ctx.strokeRect(38,38,W-76,H-76);
+  ctx.fillStyle=C.cream;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.font='400 42px "Playfair Display"';ctx.fillText(brand,90,138);
+  const isLast=(total<=1)||(idx===total-1);
+  if(s.layout==='centered'||s.layout==='cta')renderCentered(ctx,s);
+  else if(s.layout==='list')renderList(ctx,s);
+  else renderEditorial(ctx,s);
+  if(total>1&&!isLast){
+    if(idx===0){
+      ctx.fillStyle=C.goldm;ctx.textAlign='center';ctx.font='600 24px "Inter"';letterS(ctx,6);
+      ctx.fillText('SWIPE  \u2192',W/2,H-110);resetL(ctx);
+    }else{
+      ctx.fillStyle=C.goldm;ctx.textAlign='right';ctx.font='400 40px "Inter"';
+      ctx.fillText('\u2192',W-90,H-95);
+    }
+  }
+}
+function renderEditorial(ctx,s){
+  ctx.textAlign='left';
+  ctx.fillStyle=C.goldm;ctx.font='600 24px "Inter"';letterS(ctx,6);
+  ctx.fillText((s.label||'').toUpperCase(),90,300);resetL(ctx);
+  const all=[...(s.head||[]).map(t=>({t,g:false})),...(s.accent||[]).map(t=>({t,g:true}))];
+  const size=fitSize(ctx,all.map(o=>o.t),92,52,900);
+  const lh=size*1.06;let y=440;
+  all.forEach(o=>{
+    if(o.g){ctx.fillStyle=C.gold;ctx.font=`italic 400 ${size}px "Playfair Display"`;}
+    else{ctx.fillStyle=C.cream;ctx.font=`400 ${size}px "Playfair Display"`;}
+    ctx.fillText(o.t,90,y);y+=lh;
+  });
+  if(s.sub&&s.sub.trim()){
+    ctx.fillStyle=C.muted;ctx.font='400 40px "Playfair Display"';
+    wrapDraw(ctx,s.sub,90,Math.max(y+80,1010),880,54);
+  }
+}
+function renderCentered(ctx,s){
+  const cx=W/2;
+  const all=[...(s.head||[]).map(t=>({t,g:false})),...(s.accent||[]).map(t=>({t,g:true}))];
+  const size=fitSize(ctx,all.map(o=>o.t),108,56,900);
+  const lh=size*1.04,tH=all.length*lh;
+  let y=(H/2)-tH/2-40+size*.75;
+  ctx.textAlign='center';
+  all.forEach(o=>{
+    if(o.g){ctx.fillStyle=C.gold;ctx.font=`italic 400 ${size}px "Playfair Display"`;}
+    else{ctx.fillStyle=C.cream;ctx.font=`400 ${size}px "Playfair Display"`;}
+    ctx.fillText(o.t,cx,y);y+=lh;
+  });
+  y+=30;
+  if(s.sub&&s.sub.trim()){
+    const up=s.sub.length<48;
+    ctx.fillStyle=C.muted;
+    if(up){ctx.font='600 26px "Inter"';letterS(ctx,5);ctx.fillText(s.sub.toUpperCase(),cx,y+30);resetL(ctx);}
+    else{ctx.font='400 38px "Playfair Display"';wrapDraw(ctx,s.sub,cx,y+30,820,50);}
+  }
+  if(s.layout==='cta'||(s.cta&&s.cta.trim())){
+    const txt=(s.cta||'BOOK A FREE CONSULTATION').toUpperCase();
+    ctx.font='600 26px "Inter"';letterS(ctx,4);
+    const w=ctx.measureText(txt).width+80,h=76,by=H-230,bx=cx-w/2;
+    ctx.fillStyle=C.gold;ctx.fillRect(bx,by,w,h);
+    ctx.fillStyle=C.ink;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(txt,cx,by+h/2+1);ctx.textBaseline='alphabetic';resetL(ctx);
+  }
+}
+function renderList(ctx,s){
+  ctx.textAlign='left';
+  ctx.fillStyle=C.goldm;ctx.font='600 24px "Inter"';letterS(ctx,6);
+  ctx.fillText((s.label||'').toUpperCase(),90,300);resetL(ctx);
+  const all=[...(s.head||[]).map(t=>({t,g:false})),...(s.accent||[]).map(t=>({t,g:true}))];
+  const size=fitSize(ctx,all.map(o=>o.t),84,48,900);const lh=size*1.02;let y=430;
+  all.forEach(o=>{
+    if(o.g){ctx.fillStyle=C.gold;ctx.font=`italic 400 ${size}px "Playfair Display"`;}
+    else{ctx.fillStyle=C.cream;ctx.font=`400 ${size}px "Playfair Display"`;}
+    ctx.fillText(o.t,90,y);y+=lh;
+  });
+  const items=(s.items||[]).slice(0,4);
+  let ry=Math.max(y+60,720);
+  const gap=Math.min(150,(H-150-ry)/Math.max(items.length,1)+40);
+  ctx.strokeStyle=C.border;ctx.lineWidth=1;
+  items.forEach((it,i)=>{
+    ctx.beginPath();ctx.moveTo(90,ry-58);ctx.lineTo(W-90,ry-58);ctx.stroke();
+    ctx.fillStyle=C.goldm;ctx.font='500 26px "Inter"';letterS(ctx,3);
+    ctx.fillText(String(i+1).padStart(2,'0'),90,ry);resetL(ctx);
+    ctx.fillStyle=C.cream;ctx.font='400 48px "Playfair Display"';
+    let t=it;while(ctx.measureText(t).width>760&&t.length>4)t=t.slice(0,-1);
+    if(t!==it)t=t.trimEnd()+'…';
+    ctx.fillText(t,190,ry);
+    ry+=gap;
+  });
+}
+
+/* ---------- preview ---------- */
+const mainCv=$('cv');mainCv.width=W*SCALE;mainCv.height=H*SCALE;
+const mainCtx=mainCv.getContext('2d');mainCtx.scale(SCALE,SCALE);
+
+async function drawAll(){
+  await ensureFonts();
+  if(!slides.length)return;
+  cur=Math.min(cur,slides.length-1);
+  renderSlide(mainCtx,slides[cur],cur,slides.length);
+  const multi=slides.length>1;
+  $('prev').classList.toggle('show',multi);
+  $('next').classList.toggle('show',multi);
+  const dots=$('igdots');dots.innerHTML='';
+  if(multi)slides.forEach((_,i)=>{const d=document.createElement('i');if(i===cur)d.classList.add('on');dots.appendChild(d);});
+  const strip=$('strip');strip.innerHTML='';
+  if(multi){
+    slides.forEach((s,i)=>{
+      const c=document.createElement('canvas');c.width=W/6;c.height=H/6;
+      const cc=c.getContext('2d');cc.scale(1/6,1/6);
+      renderSlide(cc,s,i,slides.length);
+      if(i===cur)c.classList.add('on');
+      c.title='Slide '+(i+1);
+      c.addEventListener('click',()=>{cur=i;pushSlideToEdit();drawAll();});
+      strip.appendChild(c);
+    });
+  }
+  $('editWhich').textContent=multi?`Edit slide ${cur+1} of ${slides.length}`:`Edit this slide's text`;
+}
+$('prev').addEventListener('click',()=>{cur=(cur-1+slides.length)%slides.length;pushSlideToEdit();drawAll();});
+$('next').addEventListener('click',()=>{cur=(cur+1)%slides.length;pushSlideToEdit();drawAll();});
+
+/* ---------- slide editing ---------- */
+function pushSlideToEdit(){
+  const s=slides[cur];if(!s)return;
+  $('e_layout').value=s.layout||'editorial';
+  $('e_label').value=s.label||'';
+  $('e_head').value=(s.head||[]).join('\n');
+  $('e_accent').value=(s.accent||[]).join('\n');
+  $('e_sub').value=s.sub||'';
+  $('e_items').value=(s.items||[]).join('\n');
+  $('e_cta').value=s.cta||'';
+}
+function syncEditToSlide(){
+  const s=slides[cur];if(!s)return;
+  s.layout=$('e_layout').value;
+  s.label=$('e_label').value;
+  s.head=$('e_head').value.split('\n').filter(x=>x.trim()!=='');
+  s.accent=$('e_accent').value.split('\n').filter(x=>x.trim()!=='');
+  s.sub=$('e_sub').value;
+  s.items=$('e_items').value.split('\n').filter(x=>x.trim()!=='');
+  s.cta=$('e_cta').value;
+  drawAll();
+}
+['e_layout','e_label','e_head','e_accent','e_sub','e_items','e_cta'].forEach(id=>$(id).addEventListener('input',syncEditToSlide));
+$('e_layout').addEventListener('change',syncEditToSlide);
+
+/* ---------- generation ---------- */
+function brandIntro(){
+  return `You are a senior Instagram content strategist for "${brand}", a premium podcast guest booking agency.
+The brand books experts (founders, CEOs, coaches, authors, consultants) as guests on relevant podcasts, and helps hosts source strong guests. Edge: it sits on both sides of the inbox.
+VOICE: premium, professional, confident, educational, trustworthy, human. Never spammy, never clickbait, no exaggerated claims, no cheesy motivation, no corporate jargon. Short skimmable lines. Strong scroll-stopping hook first. Occasional emoji, sparse.
+Weave in naturally (never stuff): podcast guest booking, podcast outreach, podcast marketing, thought leadership, personal branding, earned media, podcast strategy.`;
+}
+function systemCore(){
+  return brandIntro()+`
+SLIDE TEXT fits a dark editorial template. Each slide: layout ("editorial"|"centered"|"list"|"cta"); short uppercase "label" (editorial/list only); "head": 1-3 very short cream lines (<22 chars each); "accent": 0-2 very short gold-italic lines (the twist/payoff); optional "sub": <=2 short sentences; "items": 3-4 short entries (<38 chars) only for "list", else []; "cta": button text only for "cta", else "".
+CAPTION: hook, value, explanation, actionable takeaway, CTA — end with ONE thoughtful comment-driving question. ~110-150 words. Never mention the brand name in the caption body.
+SCORE honestly: most solid posts are 7-8; a 10 is rare. Decimals like 7.5 are fine. "why" = one short sentence.
+Return ONLY minified JSON, no markdown, no commentary:
+{"slides":[{"layout":"","label":"","head":[],"accent":[],"sub":"","items":[],"cta":""}],"caption":"","posting_time":"","score":8,"why":""}`;
+}
+function systemExtras(){
+  return brandIntro()+`
+You are given a finished post (slides + caption) as JSON. Produce ONLY the supporting assets.
+first_comment: a pinned comment carrying a soft "book a free consultation" CTA.
+alt: one sentence describing the image or carousel for accessibility.
+HASHTAGS: exactly 24 candidates — 8 small (<100k), 8 medium (100k-500k), 8 large (500k+), mixing niche and broad. No leading #.
+boosters: 3-5 concrete changes that would take THIS exact post to 10/10, ranked by expected lift. Each: {title, detail, lift like "+1.5"}. Specific to this post, not generic advice. Where a booster is a copy change, put the actual replacement text verbatim in "detail". Never invent real client names, testimonials, or statistics — use bracketed placeholders like [client result].
+Return ONLY minified JSON, no markdown:
+{"first_comment":"","alt":"","hashtags":{"small":[],"medium":[],"large":[]},"boosters":[{"title":"","detail":"","lift":"+1"}]}`;
+}
+function shapeNote(n){
+  if(n===1)return 'Exactly 1 slide.';
+  if(n===2)return 'Exactly 2 slides: slide 1 = centered hook that creates an open loop (stops the swipe), slide 2 = the payoff — layout "editorial" or "cta" that resolves the hook and gives a clear next step. "alt" describes both slides.';
+  return `Exactly ${n} slides forming one narrative arc: slide 1 = centered hook (stops the swipe), middle slides = editorial/list value slides that build (problem → truth → how → payoff), final slide = layout "cta" with a clear next step. Vary layouts; never two identical consecutive layouts unless it serves the story. "alt" describes the whole carousel.`;
+}
+function extractJSON(text){
+  let t=text.replace(/```json/gi,'').replace(/```/g,'');
+  const start=t.indexOf('{');
+  if(start<0) throw new Error('no JSON in response');
+  t=t.slice(start);
+  // 1) grab the FIRST complete, balanced object (ignores any text after it)
+  let inStr=false,esc=false,depth=0;
+  for(let i=0;i<t.length;i++){
+    const ch=t[i];
+    if(esc){esc=false;continue;}
+    if(ch==='\\'){esc=true;continue;}
+    if(ch==='"'){inStr=!inStr;continue;}
+    if(inStr)continue;
+    if(ch==='{')depth++;
+    else if(ch==='}'){depth--;
+      if(depth===0){
+        try{ return JSON.parse(t.slice(0,i+1)); }catch(_){ break; }
+      }
+    }
+  }
+  // 2) try the whole thing
+  try{ return JSON.parse(t); }catch(_){}
+  // 3) salvage a truncated object: balance quotes/brackets, drop a dangling tail
+  let inS=false,es=false; const stack=[]; let out='';
+  for(let i=0;i<t.length;i++){
+    const ch=t[i]; out+=ch;
+    if(es){es=false;continue;}
+    if(ch==='\\'){es=true;continue;}
+    if(ch==='"'){inS=!inS;continue;}
+    if(inS)continue;
+    if(ch==='{')stack.push('}');
+    else if(ch==='[')stack.push(']');
+    else if(ch==='}'||ch===']')stack.pop();
+  }
+  if(inS)out+='"';                       // close an open string
+  out=out.replace(/,\s*$/,'');           // trailing comma
+  out=out.replace(/,\s*"[^"]*$/,'');     // half-written key
+  out=out.replace(/:\s*$/,':null');      // dangling colon
+  while(stack.length)out+=stack.pop();   // close open arrays/objects
+  return JSON.parse(out);
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+async function rawCall(body,timeoutMs){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs||90000);
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body),signal:ctrl.signal});
+    if(!res.ok){
+      let detail='';
+      try{const j=await res.json();detail=(j.error&&j.error.message)||'';}catch(_){}
+      throw new Error('API returned '+res.status+(detail?': '+detail:''));
+    }
+    const data=await res.json();
+    if(data&&data.error)throw new Error(data.error.message||'API error');
+    const text=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    if(!text.trim())throw new Error('empty response');
+    return text;
+  }finally{clearTimeout(timer);}
+}
+function isNetworkErr(e){
+  const m=(e&&e.message)||'';
+  return e.name==='AbortError'||/failed to fetch|networkerror|load failed|aborted/i.test(m);
+}
+async function callAPI(system,userContent,search){
+  const base={model:'claude-sonnet-4-6',max_tokens:1000,system,messages:[{role:'user',content:userContent}]};
+  const withSearch=search
+    ? Object.assign({},base,{tools:[{type:'web_search_20250305',name:'web_search'}]})
+    : base;
+  // try the search-enabled call, then retry, then fall back to no-search
+  const attempts=search
+    ? [{body:withSearch,ms:110000},{body:withSearch,ms:110000},{body:base,ms:70000}]
+    : [{body:base,ms:70000},{body:base,ms:70000},{body:base,ms:70000}];
+  let lastErr;
+  for(let i=0;i<attempts.length;i++){
+    try{
+      const text=await rawCall(attempts[i].body,attempts[i].ms);
+      if(search&&i===2)droppedSearch=true;
+      return extractJSON(text);
+    }catch(e){
+      lastErr=e;
+      const net=isNetworkErr(e);
+      // don't retry genuine API rejections (bad request etc.) — only network/parse hiccups
+      if(!net&&!/JSON|empty response|API returned 5/i.test(e.message||''))throw e;
+      if(i<attempts.length-1){
+        $('loadmsg').textContent=net?'Connection hiccup — retrying…':'Retrying…';
+        await sleep(900*(i+1));
+      }
+    }
+  }
+  throw lastErr;
+}
+let droppedSearch=false;
+async function generate(boost){
+  const src=$('src').value.trim();
+  if(!src){setStep(1);$('src').focus();return;}
+  const isBoost=!!(boost&&pkg);
+  const b=parseBrand();
+  brand=b.name;
+  if(isBoost){boostStatus('Rewriting the post with your change…','load');}
+  else{setLoading(true);showErr('');}
+  const srcIsUrl=/^https?:\/\//i.test(src);
+  const n=format==='carousel'?pageCount:1;
+  let coreMsg=srcIsUrl
+    ?`Create one Instagram ${n>1?n+'-slide carousel':'post'}. Research this page and base it on its real offer or content: ${src}`
+    :`Create one Instagram ${n>1?n+'-slide carousel':'post'} about: "${src}"`;
+  if(b.site)coreMsg+=`\nThe brand's website is ${b.site} — research it briefly so the post matches what the brand actually offers and how it talks.`;
+  if(angle!=='auto')coreMsg+=`\nAngle: ${angle}.`;
+  if(isBoost){
+    const prevScore=(pkg.score!=null?pkg.score:7);
+    coreMsg+=`\nHere is the current draft as JSON: ${JSON.stringify({slides:pkg.slides,caption:pkg.caption})}
+This draft currently scores ${prevScore}/10 for engagement.
+Revise it to apply this ONE improvement: "${boost}"
+Keep the same slide count and everything that already works — change only what this improvement requires.
+Then RE-SCORE the revised post. This is a revision, not a fresh post: if you genuinely applied the improvement, the new score MUST be higher than ${prevScore} (typically by 0.5-1.5). Only keep it the same if you could not meaningfully apply the change. Never score lower. Cap at 10.
+"why" = one short sentence naming what improved and what still holds it back.
+Never invent real client names, testimonials, or statistics — use bracketed placeholders like [client result].`;
+  }
+  const searching=(srcIsUrl||!!b.site)&&!isBoost;
+  droppedSearch=false;
+  $('loadmsg').textContent=searching?'Reading the site…':(n>1?`Writing ${n} slides…`:'Writing the post…');
+  try{
+    const core=await callAPI(systemCore()+'\n'+shapeNote(n),coreMsg,searching);
+    if(!core.slides||!core.slides.length)throw new Error('no slides returned');
+    if(!isBoost)$('loadmsg').textContent='Adding hashtags & tips…';
+    let extras={hashtags:{small:[],medium:[],large:[]},boosters:[]};
+    try{
+      const exMsg=`Topic: "${src}". The finished post as JSON:\n${JSON.stringify(core)}\nProduce the supporting assets.`;
+      extras=await callAPI(systemExtras(),exMsg,false);
+    }catch(e2){/* keep post even if extras fail */}
+    applyResult(Object.assign({},core,extras),{isBoost});
+    if(droppedSearch&&!isBoost){
+      showErr("Heads up: the site lookup timed out, so this post was written from your topic alone. Hit Generate again if you want it to read the site.");
+    }
+  }catch(e){
+    const net=isNetworkErr(e);
+    const msg=net
+      ? "Couldn't reach the server — check your connection and hit Generate again."
+      : "That didn't work — try again, or simplify the topic. ("+(e.message||e)+")";
+    if(isBoost){
+      resetApplyButtons();
+      boostStatus(net?"Couldn't reach the server — try Apply again.":"That didn't apply — try it again.",'err');
+    }else{
+      showErr(msg);
+    }
+  }finally{if(!isBoost)setLoading(false);}
+}
+$('generate').addEventListener('click',()=>generate());
+
+function applyResult(j,opts){
+  const isBoost=!!(opts&&opts.isBoost);
+  const prevNum=(pkg&&pkg.score!=null)?parseFloat(pkg.score):null;
+  if(isBoost&&j.score!=null&&prevNum!=null){
+    let s=parseFloat(j.score);
+    if(isNaN(s))s=prevNum;
+    if(s<prevNum)s=prevNum;            // an applied improvement never regresses
+    if(s>10)s=10;
+    j.score=Math.round(s*10)/10;
+  }
+  pkg=j;
+  slides=(j.slides&&j.slides.length?j.slides:[]).map(s=>({
+    layout:s.layout||'editorial',label:s.label||'',head:s.head||[],accent:s.accent||[],
+    sub:s.sub||'',items:s.items||[],cta:s.cta||''
+  }));
+  if(!slides.length){
+    if(isBoost){resetApplyButtons();boostStatus('The revision came back empty — try again.','err');}
+    else showErr('The draft came back empty — hit Generate again.');
+    return;
+  }
+  cur=0;pushSlideToEdit();
+  $('sum2').textContent=(format==='carousel'?pageCount+'-slide carousel':'Single image');
+  setStep(3);
+  $('review').classList.add('show');
+  $('who').textContent=brand;$('capbrand').textContent=brand;
+  $('av').textContent=brand.charAt(0);
+  $('caption').value=j.caption||'';
+  syncSnippet();
+  $('firstc').textContent=j.first_comment||'';
+  $('alt').textContent=j.alt||'';
+  $('ptime').textContent=j.posting_time||'';
+  const newScore=(j.score!=null?j.score+'/10':'—');
+  $('score').textContent=newScore;
+  $('why').textContent=j.why||'';
+  renderBoosters(j.boosters);
+  const newTags=new Set([...(j.hashtags&&j.hashtags.small||[]),...(j.hashtags&&j.hashtags.medium||[]),...(j.hashtags&&j.hashtags.large||[])].map(t=>t.startsWith('#')?t:'#'+t));
+  selectedTags=new Set([...selectedTags].filter(t=>newTags.has(t)));
+  renderTags('tag_s',j.hashtags&&j.hashtags.small);
+  renderTags('tag_m',j.hashtags&&j.hashtags.medium);
+  renderTags('tag_l',j.hashtags&&j.hashtags.large);
+  updateTagCount();
+  drawAll();
+  if(isBoost){
+    const sc=$('score');sc.classList.remove('flash');void sc.offsetWidth;sc.classList.add('flash');
+    const moved=(prevNum!=null&&j.score!=null&&parseFloat(j.score)>prevNum);
+    boostStatus(moved
+      ? `Applied ✓  ${prevNum}/10 → ${j.score}/10`
+      : 'Applied ✓  Post updated','ok');
+    setTimeout(()=>boostStatus(''),4500);
+  }else{
+    boostStatus('');
+    $('review').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+function syncSnippet(){
+  const c=$('caption').value.replace(/\s+/g,' ').trim();
+  $('capsnip').textContent=c.length>92?c.slice(0,92)+'… more':c;
+}
+$('caption').addEventListener('input',syncSnippet);
+
+/* ---------- boosters ---------- */
+function boostStatus(msg,kind){
+  const el=$('booststatus');
+  el.classList.remove('show','err','ok');
+  if(!msg){el.innerHTML='';return;}
+  if(kind==='err')el.classList.add('err');
+  if(kind==='ok')el.classList.add('ok');
+  el.classList.add('show');
+  el.innerHTML=(kind==='load'?'<span class="spin"></span>':'')+'<span></span>';
+  el.querySelector('span:last-child').textContent=msg;
+}
+function resetApplyButtons(){
+  document.querySelectorAll('.boost .apply').forEach(x=>{x.disabled=false;x.textContent='Apply';});
+}
+function renderBoosters(arr){
+  const panel=$('boostpanel'),wrap=$('boosters');
+  wrap.innerHTML='';
+  if(!arr||!arr.length){panel.style.display='none';return;}
+  panel.style.display='block';
+  arr.slice(0,5).forEach(bo=>{
+    const row=document.createElement('div');row.className='boost';
+    const lift=document.createElement('span');lift.className='lift';
+    lift.textContent=bo.lift||'+1';
+    const bx=document.createElement('div');bx.className='bx';
+    const bt=document.createElement('div');bt.className='bt';bt.textContent=bo.title||'';
+    const bd=document.createElement('div');bd.className='bd';bd.textContent=bo.detail||'';
+    bx.appendChild(bt);bx.appendChild(bd);
+    const ap=document.createElement('button');ap.className='apply';ap.textContent='Apply';
+    ap.addEventListener('click',()=>{
+      document.querySelectorAll('.boost .apply').forEach(x=>x.disabled=true);
+      ap.textContent='Applying…';
+      generate((bo.title||'')+' — '+(bo.detail||''));
+    });
+    row.appendChild(lift);row.appendChild(bx);row.appendChild(ap);
+    wrap.appendChild(row);
+  });
+}
+
+/* ---------- hashtags ---------- */
+function renderTags(id,arr){
+  const el=$(id);el.innerHTML='';
+  (arr||[]).forEach(t=>{
+    const tag=t.startsWith('#')?t:'#'+t;
+    const s=document.createElement('span');
+    s.className='pill';s.textContent=tag;s.setAttribute('role','button');s.tabIndex=0;
+    if(selectedTags.has(tag))s.classList.add('on');
+    const toggle=()=>{
+      if(selectedTags.has(tag)){selectedTags.delete(tag);s.classList.remove('on');}
+      else{selectedTags.add(tag);s.classList.add('on');}
+      updateTagCount();
+    };
+    s.addEventListener('click',toggle);
+    s.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+    el.appendChild(s);
+  });
+}
+function updateTagCount(){
+  const n=selectedTags.size,el=$('tcount');
+  el.classList.remove('ok','warn');
+  if(n===0){el.textContent='0 selected';return;}
+  if(n>=12&&n<=18){el.textContent=n+' selected ✓';el.classList.add('ok');}
+  else{el.textContent=n+' selected · aim for 12–18';el.classList.add('warn');}
+}
+function chosenTags(){return[...selectedTags].join(' ');}
+
+/* ---------- helpers ---------- */
+function setLoading(b){$('loading').classList.toggle('show',b);$('generate').disabled=b;
+  $('generate').textContent=b?'Working…':'Generate post';}
+function showErr(m){const e=$('err');if(!m){e.classList.remove('show');return;}
+  e.textContent=m;e.classList.add('show');}
+
+/* ---------- downloads ---------- */
+function slideBlob(i){
+  return new Promise(res=>{
+    const c=document.createElement('canvas');c.width=W*SCALE;c.height=H*SCALE;
+    const cc=c.getContext('2d');cc.scale(SCALE,SCALE);
+    renderSlide(cc,slides[i],i,slides.length);
+    c.toBlob(res,'image/png');
+  });
+}
+$('download').addEventListener('click',()=>downloadSlide(cur));
+$('dlOverlay').addEventListener('click',async()=>{
+  const b=$('dlOverlay');
+  await downloadSlide(cur);
+  b.classList.add('done');
+  setTimeout(()=>b.classList.remove('done'),900);
+});
+async function downloadSlide(i){
+  if(!slides.length)return;
+  const b=await slideBlob(i);
+  const u=URL.createObjectURL(b);const a=document.createElement('a');
+  a.href=u;a.download=slides.length>1?`slide-${i+1}.png`:'post.png';
+  a.click();URL.revokeObjectURL(u);
+}
+$('downloadAll').addEventListener('click',async()=>{
+  for(let i=0;i<slides.length;i++){
+    const b=await slideBlob(i);
+    const u=URL.createObjectURL(b);const a=document.createElement('a');
+    a.href=u;a.download=`slide-${i+1}.png`;a.click();URL.revokeObjectURL(u);
+    await new Promise(r=>setTimeout(r,350));
+  }
+});
+
+/* ---------- copy ---------- */
+document.querySelectorAll('.copy').forEach(btn=>btn.addEventListener('click',()=>{
+  const k=btn.dataset.copy;let v='';
+  if(k==='caption')v=$('caption').value;
+  else if(k==='firstc')v=$('firstc').textContent;
+  else if(k==='alt')v=$('alt').textContent;
+  else if(k==='tags')v=chosenTags();
+  navigator.clipboard.writeText(v);
+  const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1200);
+}));
+
+/* ---------- publishing via Blotato (your login lives there) ---------- */
+const BLOTATO_MCP=[{type:'url',url:'https://mcp.blotato.com/mcp',name:'blotato'}];
+let accounts=[];       // [{id, platform, username}]
+let whenMode='now';
+
+document.querySelectorAll('#whenChips .chip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('#whenChips .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');whenMode=c.dataset.v;
+}));
+
+async function mcpCall(userContent){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,
+      messages:[{role:'user',content:userContent}],
+      mcp_servers:BLOTATO_MCP})});
+  const data=await res.json();
+  if(data&&data.error)throw new Error(data.error.message||'API error');
+  const blocks=data.content||[];
+  const toolText=blocks.filter(b=>b.type==='mcp_tool_result')
+    .map(b=>(b.content&&b.content[0]&&b.content[0].text)||'').join('\n');
+  const text=blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  return {text,toolText,blocks};
+}
+function looksAuthError(s){
+  return /invalid api key|auth session|unauthorized|expired/i.test(s||'');
+}
+
+$('connectBtn').addEventListener('click',async()=>{
+  const btn=$('connectBtn');btn.disabled=true;btn.textContent='Checking…';
+  showStatus('Looking up your connected accounts…');
+  try{
+    const {text,toolText}=await mcpCall(
+`List my connected social media accounts in Blotato.
+Then reply with ONLY minified JSON, no other text:
+{"accounts":[{"id":"","platform":"","username":""}]}
+Use the exact accountId values. If the call fails, return {"error":"<message>"}.`);
+    const raw=text+'\n'+toolText;
+    if(looksAuthError(raw))throw new Error('auth');
+    let parsed;try{parsed=extractJSON(text);}catch(_){throw new Error('parse');}
+    if(parsed.error)throw new Error(looksAuthError(parsed.error)?'auth':parsed.error);
+    accounts=(parsed.accounts||[]).filter(a=>a.id&&a.platform);
+    if(!accounts.length)throw new Error('No accounts came back. Connect Instagram, X or TikTok in Blotato first.');
+    renderAccounts();
+    $('connectRow').style.display='none';
+    $('accountList').style.display='flex';
+    $('publishRow').style.display='block';
+    showStatus(`Connected. ${accounts.length} account${accounts.length>1?'s':''} ready — tick the ones to post to.`);
+  }catch(e){
+    btn.disabled=false;btn.textContent='Connect my accounts';
+    if(e.message==='auth'){
+      showStatus('Your Blotato session has expired. Open my.blotato.com → Settings → API to refresh the connection, then hit Connect again.');
+    }else if(e.message==='parse'){
+      showStatus("Couldn't read the account list — try Connect once more.");
+    }else{
+      showStatus('Connect failed: '+e.message);
+    }
+  }
+});
+
+function renderAccounts(){
+  const el=$('accountList');el.innerHTML='';
+  accounts.forEach((a,i)=>{
+    const lab=document.createElement('label');lab.className='plat';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.dataset.idx=i;
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(' '+a.platform+(a.username?' · @'+a.username:'')));
+    el.appendChild(lab);
+  });
+}
+function chosenAccounts(){
+  return [...$('accountList').querySelectorAll('input:checked')].map(cb=>accounts[+cb.dataset.idx]);
+}
+function fullCaption(){
+  const tags=chosenTags();
+  return $('caption').value.trim()+(tags?'\n\n'+tags:'');
+}
+
+$('publishBtn').addEventListener('click',async()=>{
+  if(!pkg){showStatus('Generate a post first.');return;}
+  const targets=chosenAccounts();
+  if(!targets.length){showStatus('Tick at least one account.');return;}
+  if(selectedTags.size===0){showStatus('Tap the hashtags you want first — none are selected yet.');return;}
+  const btn=$('publishBtn');btn.disabled=true;btn.textContent='Publishing…';
+  try{
+    // 1. presigned upload URLs for each slide
+    showStatus('Step 1/3 — preparing image uploads…');
+    const names=slides.map((_,i)=>`${brand}-${Date.now()}-${i+1}.png`);
+    const {text:upText}=await mcpCall(
+`Create a presigned upload URL for each of these filenames: ${names.join(', ')}.
+Reply with ONLY minified JSON, no other text:
+{"uploads":[{"filename":"","presignedUrl":"","publicUrl":""}]}`);
+    const up=extractJSON(upText);
+    const uploads=up.uploads||[];
+    if(uploads.length!==slides.length)throw new Error('upload URLs came back incomplete');
+
+    // 2. PUT the raw PNG bytes straight from the browser
+    showStatus(`Step 2/3 — uploading ${slides.length} image${slides.length>1?'s':''}…`);
+    const publicUrls=[];
+    for(let i=0;i<slides.length;i++){
+      const blob=await slideBlob(i);
+      const u=uploads[i];
+      const put=await fetch(u.presignedUrl,{method:'PUT',body:blob,headers:{'Content-Type':'image/png'}});
+      if(!put.ok)throw new Error('image upload blocked (status '+put.status+')');
+      publicUrls.push(u.publicUrl);
+    }
+
+    // 3. publish per account
+    showStatus('Step 3/3 — posting…');
+    const caption=fullCaption();
+    const alt=$('alt').textContent||'';
+    const firstC=$('firstc').textContent||'';
+    const when=whenMode==='slot'?'Set useNextFreeSlot to true.':'Publish immediately (omit scheduledTime).';
+    const spec=targets.map(a=>`- accountId "${a.id}", platform "${a.platform}"`).join('\n');
+    const {text:pubText}=await mcpCall(
+`Publish this post to each of these Blotato accounts:
+${spec}
+
+text (use exactly, do not rewrite):
+"""${caption}"""
+
+mediaUrls (in this order): ${JSON.stringify(publicUrls)}
+Instagram: pass altText "${alt.replace(/"/g,"'")}" and post all images as a carousel if more than one.
+X/twitter: use at most the first 4 images.
+TikTok: privacyLevel PUBLIC_TO_EVERYONE, disabledComments false, disabledDuet false, disabledStitch false, isBrandedContent false, isYourBrand true, isAiGenerated true.
+${when}
+
+Reply with ONLY minified JSON, no other text:
+{"results":[{"platform":"","ok":true,"message":""}]}`);
+    const pub=extractJSON(pubText);
+    const results=pub.results||[];
+    const ok=results.filter(r=>r.ok).map(r=>r.platform);
+    const bad=results.filter(r=>!r.ok);
+    let msg='';
+    if(ok.length)msg+=`Published to ${ok.join(', ')} ✓`;
+    if(bad.length)msg+=(msg?'\n\n':'')+bad.map(r=>`${r.platform}: ${r.message||'failed'}`).join('\n');
+    if(!results.length)msg='Posted — but no confirmation came back. Check your Blotato dashboard.';
+    if(firstC)msg+='\n\nFirst comment (paste + pin it):\n'+firstC;
+    showStatus(msg);
+    btn.textContent='Published ✓';
+  }catch(e){
+    btn.disabled=false;btn.textContent='Approve & publish';
+    const m=e.message||String(e);
+    if(looksAuthError(m)){
+      showStatus('Blotato session expired — refresh it at my.blotato.com → Settings → API, then Connect again.');
+    }else if(/blocked|Failed to fetch|NetworkError/i.test(m)){
+      showStatus("The browser couldn't upload the images directly (the upload host refused a cross-origin request).\n\nUse “Copy package instead”, download the slides, and post from your Blotato workspace — or hand the package to Claude in chat to push it through.");
+    }else{
+      showStatus('Publish failed: '+m);
+    }
+  }
+});
+
+$('copyBtn').addEventListener('click',()=>{
+  if(!pkg){showStatus('Generate a post first.');return;}
+  const files=slides.length>1?slides.map((_,i)=>`slide-${i+1}.png`).join(', '):'post.png';
+  const block=
+`${brand.toUpperCase()} ${slides.length>1?slides.length+'-SLIDE CAROUSEL':'POST'}
+
+CAPTION:
+${fullCaption()}
+
+FIRST COMMENT:
+${$('firstc').textContent}
+
+ALT TEXT:
+${$('alt').textContent}
+
+IMAGES: ${files}`;
+  navigator.clipboard.writeText(block);
+  showStatus('Package copied. Hit "Download all", then post from Blotato — or hand this to Claude in chat.');
+});
+
+function showStatus(m){const s=$('status');s.textContent=m;s.classList.add('show');}
+
+/* ---------- new post / reset ---------- */
+$('newpost').addEventListener('click',()=>{
+  pkg=null;slides=[];cur=0;selectedTags=new Set();
+  $('review').classList.remove('show');
+  $('src').value='';                 // keep brand so you can batch posts for the same client
+  $('sum1').textContent='';$('sum2').textContent='';
+  $('status').classList.remove('show');
+  showErr('');
+  setStep(1);
+  $('src').focus();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ---------- keyboard shortcuts ---------- */
+$('brand').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('src').focus();}});
+$('src').addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();$('next1').click();}
+});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&$('s2').classList.contains('open')){
+    e.preventDefault();generate();
+  }
+});
+
+/* ---------- hero sample + CTAs ---------- */
+const HERO_SLIDE={layout:'editorial',label:'THE TRUTH',
+  head:["Getting on great","shows isn't luck."],
+  accent:["It's outreach,","done right."],
+  sub:'Researching. Pitching. Following up. Handled — you just show up and talk.',
+  items:[],cta:''};
+(function initHero(){
+  const hc=$('herocanvas');if(!hc)return;
+  hc.width=W*SCALE;hc.height=H*SCALE;
+  const hctx=hc.getContext('2d');hctx.scale(SCALE,SCALE);
+  ensureFonts().then(()=>renderSlide(hctx,HERO_SLIDE,0,1));
+})();
+function goToStudio(){
+  $('flow').scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>{try{$('brand').focus({preventScroll:true});}catch(e){$('brand').focus();}},450);
+}
+$('startBtn').addEventListener('click',goToStudio);
+$('howBtn').addEventListener('click',goToStudio);
+
+setStep(1);
+</script>
